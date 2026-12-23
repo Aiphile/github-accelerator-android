@@ -1,0 +1,28 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# 本机构建工具链（JDK / Gradle / Android SDK / Gradle 缓存，约 2 GB），不要上传
+toolchain/
+
+# 签名文件
+*.keystore
+*.jks
+
+# 密钥与凭据（防止误传）
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets*
+keys.json
+credentials.json
+token*.txt
