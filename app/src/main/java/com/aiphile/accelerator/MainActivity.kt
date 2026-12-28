@@ -8,7 +8,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -28,15 +30,46 @@ import javax.net.ssl.HttpsURLConnection
 
 class MainActivity : Activity() {
 
-    private val cBg = Color.parseColor("#F4F7FD")
-    private val cInk = Color.parseColor("#0B1220")
-    private val cSub = Color.parseColor("#64748B")
-    private val cLine = Color.parseColor("#E2E8F5")
-    private val cBlue = Color.parseColor("#2563EB")
-    private val cBlueSoft = Color.parseColor("#EAF1FF")
-    private val cGreen = Color.parseColor("#10B981")
-    private val cAmber = Color.parseColor("#F59E0B")
-    private val cRed = Color.parseColor("#EF4444")
+    // ---------- 主题色（原版 / 视频同款 终末地工业风 两套，切换即换肤） ----------
+    private var ef = false
+    private var cBg = 0
+    private var cInk = 0
+    private var cSub = 0
+    private var cLine = 0
+    private var cBlue = 0
+    private var cBlueSoft = 0
+    private var cGreen = 0
+    private var cAmber = 0
+    private var cRed = 0
+    private var cYellow = 0
+
+    private fun applyTheme() {
+        if (ef) {
+            // 视频同款：纸白 #F4F4F2 / 墨黑 #161616 / 信号黄 #FFFA00
+            cBg = Color.parseColor("#F4F4F2")
+            cInk = Color.parseColor("#161616")
+            cSub = Color.parseColor("#5E5E5E")
+            cLine = Color.parseColor("#161616")
+            cBlue = Color.parseColor("#161616")
+            cBlueSoft = Color.parseColor("#FFFA00")
+            cGreen = Color.parseColor("#15803D")
+            cAmber = Color.parseColor("#B45309")
+            cRed = Color.parseColor("#C81E1E")
+            cYellow = Color.parseColor("#FFFA00")
+        } else {
+            // 原版：浅蓝白
+            cBg = Color.parseColor("#F4F7FD")
+            cInk = Color.parseColor("#0B1220")
+            cSub = Color.parseColor("#64748B")
+            cLine = Color.parseColor("#E2E8F5")
+            cBlue = Color.parseColor("#2563EB")
+            cBlueSoft = Color.parseColor("#EAF1FF")
+            cGreen = Color.parseColor("#10B981")
+            cAmber = Color.parseColor("#F59E0B")
+            cRed = Color.parseColor("#EF4444")
+            cYellow = cBlue
+        }
+    }
 
     private lateinit var dotStatus: View
     private lateinit var tvStatus: TextView
@@ -47,6 +80,18 @@ class MainActivity : Activity() {
     private lateinit var tvStatAvg: TextView
     private lateinit var tvStatQueries: TextView
     private lateinit var tvNodes: TextView
+    private var rootScroll: ScrollView? = null
+
+    // 自检结果单独保存，换肤重建界面时不丢
+    private var checkMsg: String = "打开时自动检测一次 GitHub 连通性"
+    private var checkTone: Int = 0 // 0 默认 / 1 绿 / 2 琥珀 / 3 红 / 4 检测中
+    private fun toneColor(tone: Int): Int = when (tone) {
+        1 -> cGreen
+        2 -> cAmber
+        3 -> cRed
+        4 -> cSub
+        else -> cSub
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -58,6 +103,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("accel_prefs", Context.MODE_PRIVATE)
+        ef = prefs.getString("skin", "classic") == "ef"
+        applyTheme()
         buildUi()
         runSelfCheck()
 
@@ -67,7 +115,6 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2002)
         }
 
-        val prefs = getSharedPreferences("accel_prefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("guide_seen", false)) {
             prefs.edit().putBoolean("guide_seen", true).apply()
             handler.postDelayed({
@@ -97,15 +144,30 @@ class MainActivity : Activity() {
             setLineSpacing(dp(2).toFloat(), 1.25f)
         }
 
+    /** 圆角矩形底：原版圆角 14/20dp，视频同款直角 2dp + 墨线描边 */
+    private fun boxBg(color: Int, stroke: Int?, strokeDp: Int = 1, radiusDp: Int = 2): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(radiusDp).toFloat()
+            setColor(color)
+            if (stroke != null) setStroke(dp(strokeDp), stroke)
+        }
+
+    /** 卡片底：视频同款为白底墨线 2dp 直角 + 右下 4dp 墨色硬阴影 */
+    private fun cardBg(): Drawable {
+        if (!ef) return boxBg(Color.WHITE, cLine, 1, 20)
+        val shadow = boxBg(cInk, null, 0, 2)
+        val fg = boxBg(Color.WHITE, cInk, 2, 2)
+        return LayerDrawable(arrayOf(shadow, fg)).apply {
+            setLayerInset(1, 0, 0, dp(4), dp(4))
+        }
+    }
+
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(16), dp(18), dp(16))
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(20).toFloat()
-            setColor(Color.WHITE)
-            setStroke(dp(1), cLine)
-        }
+        if (ef) setPadding(dp(18), dp(16), dp(18) + dp(4), dp(16) + dp(4))
+        else setPadding(dp(18), dp(16), dp(18), dp(16))
+        background = cardBg()
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(14) }
@@ -121,12 +183,7 @@ class MainActivity : Activity() {
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         gravity = Gravity.CENTER
         setPadding(dp(padH), dp(padV), dp(padH), dp(padV))
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(14).toFloat()
-            setColor(bg)
-            if (stroke != null) setStroke(dp(1), stroke)
-        }
+        background = boxBg(bg, stroke, if (ef) 2 else 1, if (ef) 2 else 14)
         isClickable = true
         isFocusable = true
     }
@@ -165,14 +222,24 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { leftMargin = dp(10) }
         }
-        titles.addView(label("网络加速器", 20f, cInk, true))
-        titles.addView(label("Android · DNS 优选", 12f, cSub))
-        val guideBtn = pill("? 引导", 13f, Color.WHITE, cBlue, cLine, padV = 8, padH = 14).apply {
+        titles.addView(label("网络加速器", if (ef) 19f else 20f, cInk, true))
+        titles.addView(label("Android v1.1.0 · DNS 优选", 12f, cSub))
+        // 风格切换：原版 ⇄ 视频同款（终末地工业风）
+        val styleBtn = pill(
+            if (ef) "◐ 视频同款" else "◐ 原版", 12f,
+            if (ef) cYellow else Color.WHITE, cBlue,
+            if (ef) cInk else cLine, padV = 8, padH = 10
+        ).apply {
+            setOnClickListener { toggleSkin() }
+        }
+        val guideBtn = pill("? 引导", 12f, Color.WHITE, cBlue, if (ef) cInk else cLine, padV = 8, padH = 10).apply {
             setOnClickListener { showGuide() }
         }
         header.addView(icon)
         header.addView(titles)
         header.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        header.addView(styleBtn)
+        header.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(6), 1) })
         header.addView(guideBtn)
         root.addView(header)
 
@@ -181,7 +248,7 @@ class MainActivity : Activity() {
         val statusRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         dotStatus = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(10), dp(10)).apply { rightMargin = dp(8) }
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#94A3B8")) }
+            background = dotBg(Color.parseColor("#94A3B8"))
         }
         tvStatus = label("未开启", 16f, cInk, true)
         statusRow.addView(dotStatus)
@@ -191,7 +258,11 @@ class MainActivity : Activity() {
         tvStatusDesc = label("", 13f, cSub)
         statusCard.addView(marginTop(tvStatusDesc, 8))
 
-        btnToggle = pill("开启加速", 16f, cBlue, Color.WHITE, padV = 14).apply {
+        btnToggle = pill(
+            "开启加速", 16f,
+            if (ef) cYellow else cBlue, if (ef) cInk else Color.WHITE,
+            if (ef) cInk else null, padV = 14
+        ).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(14) }
@@ -215,7 +286,7 @@ class MainActivity : Activity() {
         }
         checkHead.addView(recheck)
         checkCard.addView(checkHead)
-        tvCheck = label("打开时自动检测一次 GitHub 连通性", 13f, cSub)
+        tvCheck = label(checkMsg, 13f, toneColor(checkTone))
         checkCard.addView(marginTop(tvCheck, 4))
         root.addView(checkCard)
 
@@ -261,19 +332,21 @@ class MainActivity : Activity() {
             setBackgroundColor(cBg)
             addView(root)
         }
+        rootScroll = scroll
         setContentView(scroll)
+    }
+
+    private fun dotBg(color: Int): GradientDrawable = GradientDrawable().apply {
+        if (ef) { shape = GradientDrawable.RECTANGLE; cornerRadius = dp(1).toFloat() }
+        else shape = GradientDrawable.OVAL
+        setColor(color)
     }
 
     private fun addStat(parent: LinearLayout, title: String, rightGap: Boolean): TextView {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(16).toFloat()
-                setColor(Color.WHITE)
-                setStroke(dp(1), cLine)
-            }
+            background = boxBg(Color.WHITE, if (ef) cInk else cLine, 1, if (ef) 2 else 16)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 rightMargin = if (rightGap) dp(8) else dp(8)
             }
@@ -285,13 +358,28 @@ class MainActivity : Activity() {
         return value
     }
 
+    // ---------- 界面风格切换 ----------
+    private fun toggleSkin() {
+        ef = !ef
+        getSharedPreferences("accel_prefs", Context.MODE_PRIVATE).edit()
+            .putString("skin", if (ef) "ef" else "classic").apply()
+        applyTheme()
+        val y = rootScroll?.scrollY ?: 0
+        buildUi()
+        rootScroll?.post { rootScroll?.scrollTo(0, y) }
+        refreshUi()
+        Toast.makeText(this, if (ef) "已切换：视频同款风格" else "已切换：原版风格", Toast.LENGTH_SHORT).show()
+    }
+
     // ---------- 自检 ----------
     private fun runSelfCheck() {
-        tvCheck.text = "检测中…"
-        tvCheck.setTextColor(cSub)
+        checkMsg = "检测中…"
+        checkTone = 4
+        tvCheck.text = checkMsg
+        tvCheck.setTextColor(toneColor(checkTone))
         Thread {
             val t0 = System.nanoTime()
-            val (msg, color) = try {
+            val (msg, tone) = try {
                 val conn = URL("https://github.com/").openConnection() as HttpsURLConnection
                 conn.connectTimeout = 6000
                 conn.readTimeout = 6000
@@ -302,18 +390,20 @@ class MainActivity : Activity() {
                 conn.disconnect()
                 val via = if (Engine.running) "经本机优选" else "直连"
                 when {
-                    code !in 200..399 -> "GitHub 异常（HTTP $code）· $ms ms · $via" to cAmber
-                    ms < 900 -> "GitHub 良好 · $ms ms · $via" to cGreen
-                    ms < 2500 -> "GitHub 一般 · $ms ms · $via" to cAmber
-                    else -> "GitHub 偏慢 · $ms ms · $via，建议开启加速" to cAmber
+                    code !in 200..399 -> "GitHub 异常（HTTP $code）· $ms ms · $via" to 2
+                    ms < 900 -> "GitHub 良好 · $ms ms · $via" to 1
+                    ms < 2500 -> "GitHub 一般 · $ms ms · $via" to 2
+                    else -> "GitHub 偏慢 · $ms ms · $via，建议开启加速" to 2
                 }
             } catch (e: Exception) {
-                "GitHub 直连失败（${e.javaClass.simpleName}）· 可尝试开启加速" to cRed
+                "GitHub 直连失败（${e.javaClass.simpleName}）· 可尝试开启加速" to 3
             }
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
+                    checkMsg = msg
+                    checkTone = tone
                     tvCheck.text = msg
-                    tvCheck.setTextColor(color)
+                    tvCheck.setTextColor(toneColor(tone))
                 }
             }
         }.start()
@@ -354,7 +444,7 @@ class MainActivity : Activity() {
     private fun refreshUi() {
         val running = Engine.running
 
-        dotStatus.background.setTint(if (running) cGreen else Color.parseColor("#94A3B8"))
+        dotStatus.background = dotBg(if (running) cGreen else Color.parseColor("#94A3B8"))
         tvStatus.text = if (running) "已开启 · DNS 优选运行中" else "未开启"
         tvStatusDesc.text = if (running) {
             "只为 GitHub 与学术站优选线路，其它流量不经过本应用；点「关闭加速」即恢复。"
@@ -363,21 +453,18 @@ class MainActivity : Activity() {
         }
         if (running) {
             btnToggle.text = "关闭加速"
-            btnToggle.setTextColor(cBlue)
-            btnToggle.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(14).toFloat()
-                setColor(Color.WHITE)
-                setStroke(dp(1), cBlue)
-            }
+            btnToggle.setTextColor(if (ef) cInk else cBlue)
+            btnToggle.background = boxBg(
+                Color.WHITE, if (ef) cInk else cBlue,
+                if (ef) 2 else 1, if (ef) 2 else 14
+            )
         } else {
             btnToggle.text = "开启加速"
-            btnToggle.setTextColor(Color.WHITE)
-            btnToggle.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(14).toFloat()
-                setColor(cBlue)
-            }
+            btnToggle.setTextColor(if (ef) cInk else Color.WHITE)
+            btnToggle.background = boxBg(
+                if (ef) cYellow else cBlue, if (ef) cInk else null,
+                if (ef) 2 else 1, if (ef) 2 else 14
+            )
         }
 
         val snap = Engine.resolver?.snapshot() ?: emptyMap()
@@ -409,9 +496,12 @@ class MainActivity : Activity() {
 
             4  关闭即恢复
             点「关闭加速」或断开通知栏常驻通知，网络立即还原。若发现联网异常，先确认本 App 已关闭；同一时间只能启用一个 VPN。
+
+            5  界面风格
+            右上角「◐ 原版 / ◐ 视频同款」一键切换：原版浅蓝白一直保留，视频同款是终末地工业风（纸白 / 墨黑 / 信号黄），选择会记住。
         """.trimIndent()
         AlertDialog.Builder(this)
-            .setTitle("快速上手（4 步）")
+            .setTitle("快速上手（5 步）")
             .setMessage(msg)
             .setPositiveButton("知道了") { d, _ -> d.dismiss() }
             .show()
