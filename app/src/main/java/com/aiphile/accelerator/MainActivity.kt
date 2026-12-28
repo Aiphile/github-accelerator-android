@@ -30,7 +30,7 @@ import javax.net.ssl.HttpsURLConnection
 
 class MainActivity : Activity() {
 
-    // ---------- 主题色（原版 / 视频同款 终末地工业风 两套，切换即换肤） ----------
+    // ---------- 主题色（原版 / 仿终末地风格 两套，切换即换肤） ----------
     private var ef = false
     private var cBg = 0
     private var cInk = 0
@@ -45,7 +45,7 @@ class MainActivity : Activity() {
 
     private fun applyTheme() {
         if (ef) {
-            // 视频同款：纸白 #F4F4F2 / 墨黑 #161616 / 信号黄 #FFFA00
+            // 仿终末地风格：纸白 #F4F4F2 / 墨黑 #161616 / 信号黄 #FFFA00
             cBg = Color.parseColor("#F4F4F2")
             cInk = Color.parseColor("#161616")
             cSub = Color.parseColor("#5E5E5E")
@@ -144,7 +144,7 @@ class MainActivity : Activity() {
             setLineSpacing(dp(2).toFloat(), 1.25f)
         }
 
-    /** 圆角矩形底：原版圆角 14/20dp，视频同款直角 2dp + 墨线描边 */
+    /** 圆角矩形底：原版圆角 14/20dp，仿终末地风格直角 2dp + 墨线描边 */
     private fun boxBg(color: Int, stroke: Int?, strokeDp: Int = 1, radiusDp: Int = 2): GradientDrawable =
         GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -153,7 +153,7 @@ class MainActivity : Activity() {
             if (stroke != null) setStroke(dp(strokeDp), stroke)
         }
 
-    /** 卡片底：视频同款为白底墨线 2dp 直角 + 右下 4dp 墨色硬阴影 */
+    /** 卡片底：仿终末地风格为白底墨线 2dp 直角 + 右下 4dp 墨色硬阴影 */
     private fun cardBg(): Drawable {
         if (!ef) return boxBg(Color.WHITE, cLine, 1, 20)
         val shadow = boxBg(cInk, null, 0, 2)
@@ -223,10 +223,10 @@ class MainActivity : Activity() {
             ).apply { leftMargin = dp(10) }
         }
         titles.addView(label("网络加速器", if (ef) 19f else 20f, cInk, true))
-        titles.addView(label("Android v1.1.0 · DNS 优选", 12f, cSub))
-        // 风格切换：原版 ⇄ 视频同款（终末地工业风）
+        titles.addView(label("Android v1.1.1 · DNS 优选", 12f, cSub))
+        // 风格切换：原版 ⇄ 仿终末地风格
         val styleBtn = pill(
-            if (ef) "◐ 视频同款" else "◐ 原版", 12f,
+            if (ef) "◐ 仿终末地" else "◐ 原版", 12f,
             if (ef) cYellow else Color.WHITE, cBlue,
             if (ef) cInk else cLine, padV = 8, padH = 10
         ).apply {
@@ -368,7 +368,7 @@ class MainActivity : Activity() {
         buildUi()
         rootScroll?.post { rootScroll?.scrollTo(0, y) }
         refreshUi()
-        Toast.makeText(this, if (ef) "已切换：视频同款风格" else "已切换：原版风格", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (ef) "已切换：仿终末地风格" else "已切换：原版风格", Toast.LENGTH_SHORT).show()
     }
 
     // ---------- 自检 ----------
@@ -498,7 +498,7 @@ class MainActivity : Activity() {
             点「关闭加速」或断开通知栏常驻通知，网络立即还原。若发现联网异常，先确认本 App 已关闭；同一时间只能启用一个 VPN。
 
             5  界面风格
-            右上角「◐ 原版 / ◐ 视频同款」一键切换：原版浅蓝白一直保留，视频同款是终末地工业风（纸白 / 墨黑 / 信号黄），选择会记住。
+            右上角「◐ 原版 / ◐ 仿终末地」一键切换：原版浅蓝白一直保留，仿终末地风格是纸白 / 墨黑 / 信号黄，选择会记住。
         """.trimIndent()
         AlertDialog.Builder(this)
             .setTitle("快速上手（5 步）")
