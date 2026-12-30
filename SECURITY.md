@@ -20,7 +20,8 @@ Do not disclose details in public issues.
   无存储、位置或设备标识读取权限，无统计埋点、无上报、无第三方 SDK 依赖（除 Kotlin 标准库）。
 - `VpnService` 只接管 DNS 查询：清单内域名返回优选后的官方 IP，设备随后直连该 IP，
   TLS 由系统与网站端到端建立，正文流量不经本应用、不经第三方服务器。
-- DoH 候选探测使用阿里（`dns.alidns.com`）与腾讯（`doh.pub`）公共 DNS 接口；
+- 从 v1.1.2 起，页面底部提供「完全卸载 GitHub 加速器」：停止 VPN、清除偏好设置与缓存，再打开系统卸载确认；系统卸载会移除应用及其数据。
+- DoH 候选探测使用阿里（dns.alidns.com）与腾讯（doh.pub）公共 DNS 接口；
   清单外域名原样转发上游公共 DNS（`223.5.5.5` / `119.29.29.29`）。
 
 ## 审计命中说明 / Audit findings

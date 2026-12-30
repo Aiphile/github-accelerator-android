@@ -223,7 +223,7 @@ class MainActivity : Activity() {
             ).apply { leftMargin = dp(10) }
         }
         titles.addView(label("网络加速器", if (ef) 19f else 20f, cInk, true))
-        titles.addView(label("Android v1.1.1 · DNS 优选", 12f, cSub))
+        titles.addView(label("Android v1.1.2 · DNS 优选", 12f, cSub))
         // 风格切换：原版 ⇄ 仿终末地风格
         val styleBtn = pill(
             if (ef) "◐ 仿终末地" else "◐ 原版", 12f,
@@ -325,6 +325,21 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(4) }
         })
+
+        val uninstallBtn = TextView(this).apply {
+            text = "完全卸载 GitHub 加速器"
+            setTextColor(cRed)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = boxBg(Color.TRANSPARENT, cRed, 1, if (ef) 2 else 12)
+            setOnClickListener { confirmUninstall() }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(16) }
+        }
+        root.addView(uninstallBtn)
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -505,6 +520,29 @@ class MainActivity : Activity() {
             .setMessage(msg)
             .setPositiveButton("知道了") { d, _ -> d.dismiss() }
             .show()
+    }
+
+    private fun confirmUninstall() {
+        AlertDialog.Builder(this)
+            .setTitle("完全卸载 GitHub 加速器？")
+            .setMessage("将先关闭内置加速（断开 VPN），清除偏好设置与缓存，然后打开系统卸载确认。确认卸载后，应用及其数据会被系统彻底移除。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("继续卸载") { _, _ -> performFullUninstall() }
+            .show()
+    }
+
+    private fun performFullUninstall() {
+        try { startService(Intent(this, DnsVpnService::class.java).setAction(DnsVpnService.ACTION_STOP)) } catch (_: Exception) {}
+        try { getSharedPreferences("accel_prefs", Context.MODE_PRIVATE).edit().clear().apply() } catch (_: Exception) {}
+        try { cacheDir.deleteRecursively() } catch (_: Exception) {}
+        try { getExternalFilesDir(null)?.deleteRecursively() } catch (_: Exception) {}
+        handler.postDelayed({
+            try {
+                startActivity(Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+                Toast.makeText(this, "无法打开系统卸载界面，请到系统设置 → 应用管理中卸载", Toast.LENGTH_LONG).show()
+            }
+        }, 400)
     }
 
     companion object {
